@@ -1,0 +1,1359 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CyberShield — Анализатор надёжности паролей</title>
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.1);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.12);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.14);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --terminal-bg: #0b1120;
+      --terminal-border: #1e293b;
+      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-alt: #1a2336;
+      --border: #26324b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #60a5fa;
+      --accent-soft: rgba(59, 130, 246, 0.15);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --warning: #fbbf24;
+      --warning-soft: rgba(251, 191, 36, 0.15);
+      --success: #34d399;
+      --success-soft: rgba(52, 211, 153, 0.15);
+      --terminal-bg: #070a12;
+      --terminal-border: #1e293b;
+      --shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 24px 16px 48px;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 20px;
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 600;
+      box-shadow: var(--shadow);
+      transition: all 0.2s ease;
+    }
+
+    .theme-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      transition: background-color 0.25s ease, border-color 0.25s ease;
+    }
+
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Поле ввода пароля */
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      background: var(--surface-alt);
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 4px 8px 4px 14px;
+      transition: border-color 0.2s ease;
+    }
+
+    .input-wrap:focus-within {
+      border-color: var(--accent);
+    }
+
+    #pwdInput {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-family: "JetBrains Mono", "SFMono-Regular", Consolas, monospace;
+      font-size: 1.08rem;
+      padding: 10px 0;
+      outline: none;
+      min-width: 0;
+    }
+
+    .input-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .icon-btn:hover {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Шкала надёжности */
+    .strength-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+
+    .strength-label {
+      font-weight: 700;
+    }
+
+    .entropy-badge {
+      font-size: 0.8rem;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .meter-track {
+      height: 10px;
+      background: var(--surface-alt);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--danger);
+      transition: width 0.3s ease, background-color 0.3s ease;
+    }
+
+    /* Метрики */
+    .metrics-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 16px;
+    }
+
+    .metric-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .metric-title {
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .hibp-box {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 500;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hibp-box.safe {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success);
+    }
+
+    .hibp-box.pwned {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    /* Детектор шаблонов */
+    .section-subtitle {
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-top: 18px;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .pattern-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pattern-chip {
+      font-size: 0.82rem;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pattern-chip.warn {
+      background: var(--warning-soft);
+      color: var(--warning);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+    }
+
+    .pattern-chip.danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .pattern-chip.ok {
+      background: var(--success-soft);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    /* Чек-лист */
+    .checklist {
+      list-style: none;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px 12px;
+    }
+
+    @media (max-width: 520px) {
+      .checklist, .metrics-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .checklist li {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 0.2s;
+    }
+
+    .checklist li.valid {
+      color: var(--success);
+      font-weight: 500;
+    }
+
+    .check-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.7rem;
+      flex-shrink: 0;
+    }
+
+    .checklist li.valid .check-dot {
+      background: var(--success);
+      border-color: var(--success);
+      color: #fff;
+    }
+
+    /* Симулятор взлома */
+    .sim-controls {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    select, .btn {
+      font-family: inherit;
+      font-size: 0.88rem;
+      border-radius: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--text);
+      outline: none;
+    }
+
+    select {
+      flex: 1;
+      min-width: 180px;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--text);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .terminal {
+      background: var(--terminal-bg);
+      border: 1px solid var(--terminal-border);
+      border-radius: 12px;
+      padding: 16px;
+      color: #e2e8f0;
+      font-family: "JetBrains Mono", Consolas, monospace;
+    }
+
+    .slots-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      min-height: 38px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .char-slot {
+      width: 26px;
+      height: 34px;
+      border-radius: 6px;
+      background: #162033;
+      border: 1px solid #293856;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #60a5fa;
+    }
+
+    .char-slot.locked {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: #10b981;
+      color: #34d399;
+    }
+
+    .char-slot.cracked {
+      background: rgba(239, 68, 68, 0.22);
+      border-color: #ef4444;
+      color: #f87171;
+    }
+
+    .sim-stats {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: #94a3b8;
+      border-top: 1px solid #1e293b;
+      padding-top: 10px;
+    }
+
+    .sim-status {
+      margin-top: 10px;
+      font-size: 0.83rem;
+      color: #cbd5e1;
+    }
+
+    /* Генератор и вкладки */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface-alt);
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 8px 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+
+    .gen-output {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 0.95rem;
+      word-break: break-all;
+      margin-bottom: 14px;
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .control-group {
+      margin-bottom: 12px;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-bottom: 6px;
+      font-weight: 500;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+    }
+
+    .inline-selects {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .gen-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .gen-actions .btn {
+      flex: 1;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Уведомление */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--text);
+      color: var(--surface);
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 100;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="brand-icon">🛡️</div>
+        <div>
+          <h1>CyberShield Analyzer</h1>
+          <p>Интеллектуальный аудит криптостойкости и генератор паролей</p>
+        </div>
+      </div>
+      <button class="theme-btn" id="themeToggle" type="button">
+        <span id="themeIcon">☀️</span>
+        <span id="themeText">Светлая тема</span>
+      </button>
+    </header>
+
+    <div class="grid">
+      <!-- Левая колонка: Анализатор и Симулятор взлома -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>Проверка пароля в реальном времени</span>
+          </div>
+
+          <div class="input-wrap">
+            <input type="password" id="pwdInput" placeholder="Введите или сгенерируйте пароль..." autocomplete="off" spellcheck="false">
+            <div class="input-actions">
+              <button class="icon-btn" id="toggleVisBtn" title="Показать / скрыть пароль" type="button">👁️</button>
+              <button class="icon-btn" id="copyMainBtn" title="Скопировать пароль" type="button">📋</button>
+              <button class="icon-btn" id="clearBtn" title="Очистить" type="button">✖️</button>
+            </div>
+          </div>
+
+          <div class="strength-header">
+            <span class="strength-label" id="strengthVerdict">Ожидание ввода...</span>
+            <span class="entropy-badge" id="entropyBadge">Энтропия: 0 бит</span>
+          </div>
+          <div class="meter-track">
+            <div class="meter-fill" id="meterFill"></div>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box">
+              <div class="metric-title">Оценка времени перебора (GPU)</div>
+              <div class="metric-value" id="crackTimeText">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-title">Длина / Мощность алфавита</div>
+              <div class="metric-value" id="poolInfoText">0 симв. / 0 знаков</div>
+            </div>
+          </div>
+
+          <div class="hibp-box" id="hibpBox">
+            <span id="hibpText">🔍 Проверка утечек (Have I Been Pwned): введите пароль</span>
+          </div>
+
+          <div class="section-subtitle">Детектор шаблонных последовательностей</div>
+          <div class="pattern-list" id="patternList">
+            <span class="pattern-chip">Введите пароль для поиска клавиатурных рядов, повторов и дат</span>
+          </div>
+
+          <div class="section-subtitle">Чек-лист базовых требований</div>
+          <ul class="checklist">
+            <li id="reqLen"><span class="check-dot">✓</span> Минимум 12 символов</li>
+            <li id="reqCase"><span class="check-dot">✓</span> Разный регистр букв</li>
+            <li id="reqDigit"><span class="check-dot">✓</span> Наличие цифр (0–9)</li>
+            <li id="reqSym"><span class="check-dot">✓</span> Специальные символы</li>
+            <li id="reqDict"><span class="check-dot">✓</span> Не входит в топ частых</li>
+            <li id="reqPat"><span class="check-dot">✓</span> Без предсказуемых шаблонов</li>
+          </ul>
+        </div>
+
+        <!-- Интерактивный симулятор взлома -->
+        <div class="card">
+          <div class="card-title">
+            <span>⚡ Интерактивный симулятор взлома (Brute-force демо)</span>
+          </div>
+
+          <div class="sim-controls">
+            <select id="hwSelect">
+              <option value="10000000">Домашний ПК (10 млн хешей/с)</option>
+              <option value="20000000000" selected>Видеокарта RTX 4090 (20 млрд хешей/с)</option>
+              <option value="1000000000000">Облачный кластер (1 трлн хешей/с)</option>
+            </select>
+            <button class="btn btn-primary" id="simToggleBtn" type="button">Запустить атаку</button>
+          </div>
+
+          <div class="terminal">
+            <div class="slots-wrap" id="simSlots">
+              <span style="color:#64748b; font-size:0.85rem;">Нажмите «Запустить атаку», чтобы увидеть процесс перебора...</span>
+            </div>
+            <div class="sim-stats">
+              <span id="simAttempts">Попыток: 0</span>
+              <span id="simProgress">Охват: 0.00%</span>
+              <span id="simEta">Осталось: —</span>
+            </div>
+            <div class="sim-status" id="simStatus">Статус: Ожидание запуска</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Правая колонка: Генератор символов и мнемонических фраз -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <span>🎲 Генератор криптостойких паролей</span>
+          </div>
+
+          <div class="tabs">
+            <button class="tab-btn active" id="tabRandom" type="button">Символьный пароль</button>
+            <button class="tab-btn" id="tabPhrase" type="button">Мнемонический (Passphrase)</button>
+          </div>
+
+          <div class="gen-output">
+            <span id="genResultText">—</span>
+            <button class="icon-btn" id="copyGenBtn" title="Скопировать" type="button">📋</button>
+          </div>
+
+          <!-- Настройки обычного генератора -->
+          <div id="randomPanel">
+            <div class="control-group">
+              <div class="control-label">
+                <span>Длина пароля</span>
+                <strong id="lenValLabel">16</strong>
+              </div>
+              <input type="range" id="genLenRange" min="8" max="32" value="16">
+            </div>
+
+            <div class="checkbox-grid">
+              <label class="checkbox-label"><input type="checkbox" id="chkUpper" checked> Заглавные (A–Z)</label>
+              <label class="checkbox-label"><input type="checkbox" id="chkLower" checked> Строчные (a–z)</label>
+              <label class="checkbox-label"><input type="checkbox" id="chkNum" checked> Цифры (0–9)</label>
+              <label class="checkbox-label"><input type="checkbox" id="chkSpec" checked> Спецсимволы (!@#$)</label>
+            </div>
+          </div>
+
+          <!-- Настройки мнемонического генератора (Passphrase) -->
+          <div id="phrasePanel" class="hidden">
+            <div class="control-group">
+              <div class="control-label">
+                <span>Количество слов</span>
+                <strong id="wordsValLabel">4</strong>
+              </div>
+              <input type="range" id="wordsCountRange" min="3" max="7" value="4">
+            </div>
+
+            <div class="inline-selects">
+              <div>
+                <div class="control-label"><span>Язык словаря</span></div>
+                <select id="phraseLang" style="width:100%; min-width:0;">
+                  <option value="ru">Русский (RU)</option>
+                  <option value="en">English (EN)</option>
+                </select>
+              </div>
+              <div>
+                <div class="control-label"><span>Разделитель</span></div>
+                <select id="phraseSep" style="width:100%; min-width:0;">
+                  <option value="-">Дефис (-)</option>
+                  <option value=".">Точка (.)</option>
+                  <option value="_">Подчёркивание (_)</option>
+                  <option value=" ">Пробел</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="checkbox-grid">
+              <label class="checkbox-label"><input type="checkbox" id="chkPhraseCap" checked> Заглавные буквы</label>
+              <label class="checkbox-label"><input type="checkbox" id="chkPhraseNum" checked> Добавить число</label>
+            </div>
+          </div>
+
+          <div class="gen-actions">
+            <button class="btn btn-primary" id="generateBtn" type="button">Сгенерировать и проверить</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">💡 Советы по усилению</div>
+          <p id="adviceBox" style="font-size:0.88rem; color:var(--text-muted);">
+            Используйте мнемонические фразы из 4–5 случайных слов: они легко запоминаются человеком, но дают более 65–80 бит энтропии против компьютерного перебора.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Скопировано в буфер обмена!</div>
+
+  <script>
+    // --- СЛОВАРИ И КОНСТАНТЫ ---
+    const COMMON_PASSWORDS = new Set([
+      "123456", "password", "12345678", "qwerty", "123456789", "12345", "1234", "111111",
+      "1234567", "dragon", "123123", "baseball", "abc123", "football", "monkey", "letmein",
+      "shadow", "master", "666666", "qwertyuiop", "123321", "mustang", "1234567890", "michael",
+      "654321", "superman", "1qaz2wsx", "7777777", "121212", "000000", "qazwsx", "123qwe",
+      "killer", "trustno1", "jordan", "jennifer", "zxcvbnm", "asdfgh", "hunter", "buster",
+      "soccer", "harley", "batman", "andrew", "tigger", "sunshine", "iloveyou", "2000",
+      "charlie", "robert", "thomas", "hockey", "ranger", "daniel", "starwars", "klaster",
+      "admin", "welcome", "qwerty123", "passw0rd", "parol", "пароль", "йцукен", "привет",
+      "админ", "123456йцукен", "пароль123"
+    ]);
+
+    const KEYBOARD_ROWS = [
+      "qwertyuiop", "asdfghjkl", "zxcvbnm", "1234567890",
+      "1qaz2wsx3edc4rfv", "qazwsxedcrfvtgb",
+      "йцукенгшщзхъ", "фывапролджэ", "ячсмитьбю"
+    ];
+
+    const WORDS_RU = [
+      "алмаз", "берег", "ветер", "галактика", "дельфин", "железо", "зенит", "изумруд",
+      "компас", "лазер", "маяк", "нептун", "океан", "парус", "ракета", "спутник",
+      "титан", "ураган", "факел", "хрусталь", "циклон", "шторм", "экватор", "янтарь",
+      "гранит", "комета", "орбита", "плазма", "кварц", "фотон", "вулкан", "ледник",
+      "сапфир", "тайфун", "зефир", "мираж", "каньон", "авангард", "бастион", "вымпел",
+      "горизонт", "динамо", "импульс", "каскад", "монолит", "орион", "пегас", "рубин",
+      "сириус", "триумф", "феникс", "цитадель", "эверест", "кобальт", "никель", "аргон",
+      "бархат", "вершина", "глубина", "долина", "затмение", "искра", "кристалл", "легенда"
+    ];
+
+    const WORDS_EN = [
+      "amber", "beacon", "cipher", "delta", "eclipse", "falcon", "galaxy", "harbor",
+      "icicle", "jungle", "krypton", "lunar", "magnet", "nebula", "orbit", "photon",
+      "quartz", "rocket", "summit", "thunder", "utopia", "velvet", "vortex", "whisper",
+      "zenith", "anchor", "breeze", "canyon", "cobalt", "cosmos", "crystal", "dynamo",
+      "emerald", "fusion", "glacier", "horizon", "impulse", "juniper", "lantern", "matrix",
+      "meteor", "mirage", "monolith", "neutron", "obsidian", "odyssey", "paradox", "phoenix",
+      "pioneer", "plasma", "prism", "pulsar", "quantum", "reactor", "sapphire", "sentinel",
+      "shadow", "solstice", "spectrum", "tempest", "titanium", "trident", "tundra", "voyager"
+    ];
+
+    // --- ПЕРЕКЛЮЧАТЕЛЬ ТЕМЫ ---
+    const themeToggle = document.getElementById("themeToggle");
+    const themeIcon = document.getElementById("themeIcon");
+    const themeText = document.getElementById("themeText");
+
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("cybershield_theme", theme);
+      if (theme === "dark") {
+        themeIcon.textContent = "☀️";
+        themeText.textContent = "Светлая тема";
+      } else {
+        themeIcon.textContent = "🌙";
+        themeText.textContent = "Тёмная тема";
+      }
+    }
+
+    const savedTheme = localStorage.getItem("cybershield_theme") || "dark";
+    applyTheme(savedTheme);
+
+    themeToggle.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme");
+      applyTheme(current === "dark" ? "light" : "dark");
+    });
+
+    // --- УТИЛИТЫ И РЕЗЕРВНЫЙ SHA-1 (ДЛЯ РАБОТЫ HIBP ДАЖЕ ЧЕРЕЗ FILE://) ---
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 2000);
+    }
+
+    function secureRandomInt(max) {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      return arr[0] % max;
+    }
+
+    function sha1PureJS(str) {
+      const bytes = new TextEncoder().encode(str);
+      const ml = bytes.length * 8;
+      const withOne = bytes.length + 1;
+      const padLen = (withOne % 64 <= 56) ? (56 - (withOne % 64)) : (120 - (withOne % 64));
+      const totalLen = withOne + padLen + 8;
+      const buf = new Uint8Array(totalLen);
+      buf.set(bytes);
+      buf[bytes.length] = 0x80;
+
+      const view = new DataView(buf.buffer);
+      view.setUint32(totalLen - 8, Math.floor(ml / 0x100000000), false);
+      view.setUint32(totalLen - 4, ml >>> 0, false);
+
+      let h0 = 0x67452301, h1 = 0xEFCDAB89, h2 = 0x98BADCFE, h3 = 0x10325476, h4 = 0xC3D2E1F0;
+      const w = new Int32Array(80);
+      const rotl = (x, n) => (x << n) | (x >>> (32 - n));
+
+      for (let offset = 0; offset < totalLen; offset += 64) {
+        for (let i = 0; i < 16; i++) w[i] = view.getInt32(offset + i * 4, false);
+        for (let i = 16; i < 80; i++) w[i] = rotl(w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16], 1);
+
+        let a = h0, b = h1, c = h2, d = h3, e = h4;
+        for (let i = 0; i < 80; i++) {
+          let f, k;
+          if (i < 20) { f = (b & c) | ((~b) & d); k = 0x5A827999; }
+          else if (i < 40) { f = b ^ c ^ d; k = 0x6ED9EBA1; }
+          else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8F1BBCDC; }
+          else { f = b ^ c ^ d; k = 0xCA62C1D6; }
+          const temp = (rotl(a, 5) + f + e + k + w[i]) | 0;
+          e = d; d = c; c = rotl(b, 30); b = a; a = temp;
+        }
+        h0 = (h0 + a) | 0; h1 = (h1 + b) | 0; h2 = (h2 + c) | 0; h3 = (h3 + d) | 0; h4 = (h4 + e) | 0;
+      }
+
+      return [h0, h1, h2, h3, h4].map(x => (x >>> 0).toString(16).padStart(8, "0")).join("").toUpperCase();
+    }
+
+    async function computeSHA1(str) {
+      if (window.crypto && window.crypto.subtle) {
+        try {
+          const data = new TextEncoder().encode(str);
+          const hashBuf = await window.crypto.subtle.digest("SHA-1", data);
+          return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("").toUpperCase();
+        } catch (_) {
+          return sha1PureJS(str);
+        }
+      }
+      return sha1PureJS(str);
+    }
+
+    // --- ДЕТЕКТОР ШАБЛОННЫХ ПОСЛЕДОВАТЕЛЬНОСТЕЙ ---
+    function detectPatterns(pwd) {
+      const findings = [];
+      const lower = pwd.toLowerCase();
+
+      // 1. Клавиатурные последовательности (прямые и обратные, длина >= 4)
+      const matchedWalks = new Set();
+      for (const row of KEYBOARD_ROWS) {
+        const rev = row.split("").reverse().join("");
+        for (let len = Math.min(lower.length, row.length); len >= 4; len--) {
+          let foundInRow = false;
+          for (let i = 0; i <= lower.length - len; i++) {
+            const sub = lower.slice(i, i + len);
+            if (row.includes(sub) || rev.includes(sub)) {
+              const alreadyCovered = Array.from(matchedWalks).some(w => w.includes(sub));
+              if (!alreadyCovered) {
+                matchedWalks.add(sub);
+                findings.push({ type: "warn", text: `Клавиатурный ряд: «${sub}»`, penalty: sub.length * 3.2 });
+                foundInRow = true;
+              }
+            }
+          }
+          if (foundInRow) break;
+        }
+      }
+
+      // 2. Алфавитные и числовые прогрессии (abcd, 1234, гвба)
+      let runStart = 0;
+      let stepDir = 0;
+      for (let i = 1; i <= lower.length; i++) {
+        const diff = i < lower.length ? (lower.charCodeAt(i) - lower.charCodeAt(i - 1)) : 999;
+        if ((diff === 1 || diff === -1) && (stepDir === 0 || diff === stepDir)) {
+          stepDir = diff;
+        } else {
+          const runLen = i - runStart;
+          if (runLen >= 4) {
+            const seq = lower.slice(runStart, i);
+            if (!matchedWalks.has(seq)) {
+              findings.push({ type: "warn", text: `Последовательность: «${seq}»`, penalty: runLen * 3 });
+            }
+          }
+          runStart = i - 1;
+          stepDir = (diff === 1 || diff === -1) ? diff : 0;
+          if (stepDir === 0) runStart = i;
+        }
+      }
+
+      // 3. Повторы одного символа (3+ подряд)
+      const charRepeats = pwd.match(/(.)\1{2,}/g);
+      if (charRepeats) {
+        charRepeats.forEach(rep => {
+          findings.push({ type: "warn", text: `Повтор символа: «${rep}»`, penalty: (rep.length - 1) * 3.5 });
+        });
+      }
+
+      // 4. Повторяющиеся блоки (abab, 123123, passpass)
+      const blockRepeats = lower.match(/(.{2,})\1+/g);
+      if (blockRepeats) {
+        blockRepeats.forEach(blk => {
+          if (!/^(.)\1+$/.test(blk)) {
+            findings.push({ type: "warn", text: `Повтор блока: «${blk}»`, penalty: blk.length * 2.5 });
+          }
+        });
+      }
+
+      // 5. Предсказуемые замены Leetspeak (P@$$w0rd -> password)
+      const deLeetMap = { "@": "a", "4": "a", "0": "o", "1": "i", "!": "i", "3": "e", "$": "s", "5": "s", "7": "t" };
+      const deLeeted = lower.replace(/[@401!3$57]/g, ch => deLeetMap[ch] || ch);
+      if (deLeeted !== lower && COMMON_PASSWORDS.has(deLeeted)) {
+        findings.push({ type: "danger", text: `Leetspeak-замена словарного пароля («${deLeeted}»)`, penalty: 30 });
+      }
+
+      // 6. Годы рождения и календарные годы (1950–2029)
+      const years = pwd.match(/(?:19[5-9]\d|20[0-2]\d)/g);
+      if (years) {
+        findings.push({ type: "warn", text: `Шаблон года/даты: «${years[0]}»`, penalty: 7 });
+      }
+
+      return findings;
+    }
+
+    // --- ФОРМАТИРОВАНИЕ ВРЕМЕНИ ВЗЛОМА ---
+    function formatDuration(seconds) {
+      if (seconds < 0.001) return "Мгновенно (< 1 мс)";
+      if (seconds < 1) return `${(seconds * 1000).toFixed(0)} мс`;
+      if (seconds < 60) return `${Math.round(seconds)} сек.`;
+      const minutes = seconds / 60;
+      if (minutes < 60) return `${Math.round(minutes)} мин.`;
+      const hours = minutes / 60;
+      if (hours < 24) return `${Math.round(hours)} ч.`;
+      const days = hours / 24;
+      if (days < 30) return `${Math.round(days)} дн.`;
+      const months = days / 30.44;
+      if (months < 12) return `${Math.round(months)} мес.`;
+      const years = days / 365.25;
+      if (years < 1000) return `${Math.round(years)} лет`;
+      if (years < 1e6) return `${(years / 1e3).toFixed(1)} тыс. лет`;
+      if (years < 1e9) return `${(years / 1e6).toFixed(1)} млн лет`;
+      return "Более 1 млрд лет";
+    }
+
+    // --- ОСНОВНОЙ АНАЛИЗ ПАРОЛЯ ---
+    let currentAnalysis = { pwd: "", effectiveEntropy: 0, isCommon: false, poolSize: 0 };
+    let hibpTimeout = null;
+
+    const pwdInput = document.getElementById("pwdInput");
+    const meterFill = document.getElementById("meterFill");
+    const strengthVerdict = document.getElementById("strengthVerdict");
+    const entropyBadge = document.getElementById("entropyBadge");
+    const crackTimeText = document.getElementById("crackTimeText");
+    const poolInfoText = document.getElementById("poolInfoText");
+    const patternList = document.getElementById("patternList");
+    const adviceBox = document.getElementById("adviceBox");
+    const hibpBox = document.getElementById("hibpBox");
+    const hibpText = document.getElementById("hibpText");
+
+    function setReqState(id, valid) {
+      document.getElementById(id).classList.toggle("valid", valid);
+    }
+
+    async function checkHIBP(pwd) {
+      hibpBox.className = "hibp-box";
+      hibpText.textContent = "⏳ Проверка по базе утечек Have I Been Pwned (k-Anonymity)...";
+      try {
+        const sha1 = await computeSHA1(pwd);
+        const prefix = sha1.slice(0, 5);
+        const suffix = sha1.slice(5);
+        const res = await fetch(`https://api.pwnedpasswords.com/range/${prefix}`);
+        if (!res.ok) throw new Error("Network error");
+        const text = await res.text();
+        let leakCount = 0;
+        for (const line of text.split("\n")) {
+          const [hashTail, countStr] = line.trim().split(":");
+          if (hashTail === suffix) {
+            leakCount = parseInt(countStr, 10) || 0;
+            break;
+          }
+        }
+        if (pwdInput.value !== pwd) return;
+        if (leakCount > 0) {
+          hibpBox.className = "hibp-box pwned";
+          hibpText.textContent = `⚠️ Опасно: пароль засвечен в ${leakCount.toLocaleString("ru-RU")} утечках баз данных!`;
+        } else {
+          hibpBox.className = "hibp-box safe";
+          hibpText.textContent = "✅ Отлично: пароль не найден в публичных базах утечек (HIBP)";
+        }
+      } catch (_) {
+        if (pwdInput.value !== pwd) return;
+        hibpBox.className = "hibp-box";
+        hibpText.textContent = "🌐 Нет доступа к API утечек (офлайн-режим), локальный анализ активен";
+      }
+    }
+
+    function analyzePassword() {
+      stopSimulation();
+      const pwd = pwdInput.value;
+
+      if (!pwd) {
+        currentAnalysis = { pwd: "", effectiveEntropy: 0, isCommon: false, poolSize: 0 };
+        meterFill.style.width = "0%";
+        strengthVerdict.textContent = "Ожидание ввода...";
+        strengthVerdict.style.color = "var(--text)";
+        entropyBadge.textContent = "Энтропия: 0 бит";
+        crackTimeText.textContent = "—";
+        poolInfoText.textContent = "0 симв. / 0 знаков";
+        hibpBox.className = "hibp-box";
+        hibpText.textContent = "🔍 Проверка утечек (Have I Been Pwned): введите пароль";
+        patternList.innerHTML = `<span class="pattern-chip">Введите пароль для поиска клавиатурных рядов, повторов и дат</span>`;
+        ["reqLen", "reqCase", "reqDigit", "reqSym", "reqDict", "reqPat"].forEach(id => setReqState(id, false));
+        renderIdleSlots("");
+        return;
+      }
+
+      const hasLowerLat = /[a-z]/.test(pwd);
+      const hasUpperLat = /[A-Z]/.test(pwd);
+      const hasLowerCyr = /[а-яё]/.test(pwd);
+      const hasUpperCyr = /[А-ЯЁ]/.test(pwd);
+      const hasDigit = /\d/.test(pwd);
+      const hasSpace = /\s/.test(pwd);
+      const hasSym = /[^a-zA-Zа-яА-ЯёЁ0-9\s]/.test(pwd);
+
+      let pool = 0;
+      if (hasLowerLat) pool += 26;
+      if (hasUpperLat) pool += 26;
+      if (hasLowerCyr) pool += 33;
+      if (hasUpperCyr) pool += 33;
+      if (hasDigit) pool += 10;
+      if (hasSym) pool += 32;
+      if (hasSpace) pool += 1;
+      if (pool === 0) pool = 26;
+
+      const rawEntropy = pwd.length * Math.log2(pool);
+      const isCommon = COMMON_PASSWORDS.has(pwd.toLowerCase());
+      const patterns = detectPatterns(pwd);
+
+      let totalPenalty = patterns.reduce((sum, p) => sum + p.penalty, 0);
+      let effectiveEntropy = Math.max(4, rawEntropy - totalPenalty);
+      if (isCommon) effectiveEntropy = Math.min(effectiveEntropy, 10);
+
+      currentAnalysis = { pwd, effectiveEntropy, isCommon, poolSize: pool };
+
+      // Чек-лист
+      const hasMixedCase = (hasLowerLat || hasLowerCyr) && (hasUpperLat || hasUpperCyr);
+      setReqState("reqLen", pwd.length >= 12);
+      setReqState("reqCase", hasMixedCase);
+      setReqState("reqDigit", hasDigit);
+      setReqState("reqSym", hasSym || hasSpace);
+      setReqState("reqDict", !isCommon);
+      setReqState("reqPat", patterns.length === 0);
+
+      // Отрисовка найденных шаблонов
+      patternList.innerHTML = "";
+      if (isCommon) {
+        const chip = document.createElement("span");
+        chip.className = "pattern-chip danger";
+        chip.textContent = "⛔ Пароль входит в словарь популярных утечек";
+        patternList.appendChild(chip);
+      }
+      patterns.forEach(p => {
+        const chip = document.createElement("span");
+        chip.className = `pattern-chip ${p.type}`;
+        chip.textContent = `⚠️ ${p.text}`;
+        patternList.appendChild(chip);
+      });
+      if (!isCommon && patterns.length === 0) {
+        const chip = document.createElement("span");
+        chip.className = "pattern-chip ok";
+        chip.textContent = "✅ Шаблонных последовательностей и повторов не обнаружено";
+        patternList.appendChild(chip);
+      }
+
+      // Время взлома на RTX 4090 (20 млрд попыток/сек, в среднем 50% пространства)
+      const combinations = Math.pow(2, effectiveEntropy);
+      const secondsGpu = combinations / (20e9 * 2);
+
+      entropyBadge.textContent = `Энтропия: ${effectiveEntropy.toFixed(1)} бит`;
+      crackTimeText.textContent = isCommon ? "Мгновенно (словарь)" : formatDuration(secondsGpu);
+      poolInfoText.textContent = `${pwd.length} симв. / ${pool} знаков`;
+
+      // Шкала и оценка
+      const pct = Math.min(100, Math.round((effectiveEntropy / 85) * 100));
+      meterFill.style.width = `${pct}%`;
+
+      let verdict = "", color = "";
+      if (effectiveEntropy < 28) { verdict = "Критически слабый"; color = "var(--danger)"; }
+      else if (effectiveEntropy < 45) { verdict = "Слабый"; color = "#f97316"; }
+      else if (effectiveEntropy < 62) { verdict = "Средний"; color = "var(--warning)"; }
+      else if (effectiveEntropy < 80) { verdict = "Надёжный"; color = "var(--accent)"; }
+      else { verdict = "Криптостойкий"; color = "var(--success)"; }
+
+      meterFill.style.backgroundColor = color;
+      strengthVerdict.textContent = verdict;
+      strengthVerdict.style.color = color;
+
+      // Динамический совет
+      if (isCommon || patterns.length > 0) {
+        adviceBox.textContent = "Избегайте соседних клавиш на клавиатуре, годов рождения и повторов — программы взлома проверяют такие маски в первую очередь.";
+      } else if (pwd.length < 12) {
+        adviceBox.textContent = "Увеличьте длину хотя бы до 12–16 символов: каждый новый символ кратно умножает количество комбинаций.";
+      } else if (effectiveEntropy >= 75) {
+        adviceBox.textContent = "Отличный уровень защиты! Такой пароль устойчив даже к кластерам из современных видеокарт.";
+      } else {
+        adviceBox.textContent = "Добавьте спецсимволы или используйте мнемоническую фразу из 4–5 случайных слов для максимальной энтропии.";
+      }
+
+      renderIdleSlots(pwd);
+
+      clearTimeout(hibpTimeout);
+      hibpTimeout = setTimeout(() => checkHIBP(pwd), 450);
+    }
+
+    pwdInput.addEventListener("input", analyzePassword);
+
+    // Кнопки управления полем ввода
+    document.getElementById("toggleVisBtn").addEventListener("click", () => {
+      pwdInput.type = pwdInput.type === "password" ? "text" : "password";
+    });
+
+    document.getElementById("copyMainBtn").addEventListener("click", () => {
+      if (!pwdInput.value) return;
+      navigator.clipboard.writeText(pwdInput.value);
+      showToast("Пароль скопирован!");
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      pwdInput.value = "";
+      analyzePassword();
+    });
+
+    // --- ИНТЕРАКТИВНЫЙ СИМУЛЯТОР ВЗЛОМА (BRUTE-FORCE ДЕМО) ---
+    const simSlots = document.getElementById("simSlots");
+    const simToggleBtn = document.getElementById("simToggleBtn");
+    const hwSelect = document.getElementById("hwSelect");
+    const simAttempts = document.getElementById("simAttempts");
+    const simProgress = document.getElementById("simProgress");
+    const simEta = document.getElementById("simEta");
+    const simStatus = document.getElementById("simStatus");
+
+    const GLYPHS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*";
+    let simFrame = null;
+    let simRunning = false;
+
+    function renderIdleSlots(pwd) {
+      simSlots.innerHTML = "";
+      if (!pwd) {
+        simSlots.innerHTML = `<span style="color:#64748b; font-size:0.85rem;">Введите пароль сверху и нажмите «Запустить атаку»...</span>`;
+        simAttempts.textContent = "Попыток: 0";
+        simProgress.textContent = "Охват: 0.00%";
+        simEta.textContent = "Осталось: —";
+        simStatus.textContent = "Статус: Ожидание запуска";
+        return;
+      }
+      const maxBoxes = Math.min(pwd.length, 18);
+      for (let i = 0; i < maxBoxes; i++) {
+        const box = document.createElement("div");
+        box.className = "char-slot";
+        box.textContent = "•";
+        simSlots.appendChild(box);
+      }
+      if (pwd.length > 18) {
+        const more = document.createElement("span");
+        more.style.cssText = "color:#94a3b8; font-size:0.8rem; margin-left:4px;";
+        more.textContent = `+${pwd.length - 18}`;
+        simSlots.appendChild(more);
+      }
+    }
+
+    function stopSimulation() {
+      if (simFrame) cancelAnimationFrame(simFrame);
+      simFrame = null;
+      simRunning = false;
+      simToggleBtn.textContent = "Запустить атаку";
+    }
+
+    function startSimulation() {
+      const pwd = currentAnalysis.pwd;
+      if (!pwd) {
+        showToast("Сначала введите или сгенерируйте пароль!");
+        return;
+      }
+
+      simRunning = true;
+      simToggleBtn.textContent = "Остановить";
+      renderIdleSlots(pwd);
+
+      const slots = Array.from(simSlots.querySelectorAll(".char-slot"));
+      const speed = Number(hwSelect.value);
+      const totalCombos = currentAnalysis.isCommon
+        ? 15000
+        : Math.pow(2, currentAnalysis.effectiveEntropy);
+
+      const realCrackSeconds = totalCombos / (speed * 2);
+      const willCrackQuickly = realCrackSeconds <= 4;
+      const visualCrackDuration = Math.max(0.75, Math.min(3.5, realCrackSeconds + 0.6));
+      const startTime = performance.now();
+
+      function step(now) {
+        if (!simRunning) return;
+        const elapsed = (now - startTime) / 1000;
+
+        if (willCrackQuickly) {
+          const ratio = Math.min(1, elapsed / visualCrackDuration);
+          const lockedCount = Math.floor(ratio * slots.length);
+
+          slots.forEach((slot, idx) => {
+            if (idx < lockedCount || ratio >= 1) {
+              slot.textContent = pwd[idx];
+              slot.className = ratio >= 1 ? "char-slot cracked" : "char-slot locked";
+            } else {
+              slot.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            }
+          });
+
+          const tried = Math.floor(ratio * (totalCombos / 2));
+          simAttempts.textContent = `Попыток: ${tried.toLocaleString("ru-RU")}`;
+          simProgress.textContent = `Охват: ${(ratio * 100).toFixed(1)}%`;
+          simEta.textContent = ratio >= 1 ? "Осталось: 0 сек." : `Осталось: ${(visualCrackDuration - elapsed).toFixed(1)} сек.`;
+
+          if (ratio >= 1) {
+            simStatus.innerHTML = `<span style="color:#f87171;">💥 ПАРОЛЬ ВЗЛОМАН! Найдено точное совпадение (${currentAnalysis.isCommon ? "словарная атака" : "полный перебор"}).</span>`;
+            stopSimulation();
+            return;
+          } else {
+            simStatus.textContent = "Статус: Подбор уязвимых комбинаций...";
+          }
+        } else {
+          // Сильный пароль: живой перебор в реальном масштабе скорости
+          const tried = elapsed * speed;
+          const pct = Math.min(99.99, (tried / totalCombos) * 100);
+          const lockedCount = Math.floor((pct / 100) * slots.length);
+
+          slots.forEach((slot, idx) => {
+            if (idx < lockedCount) {
+              slot.textContent = pwd[idx];
+              slot.className = "char-slot locked";
+            } else {
+              slot.textContent = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            }
+          });
+
+          simAttempts.textContent = `Попыток: ${Math.floor(... (осталось: 1 кб)
